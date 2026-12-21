@@ -1,44 +1,55 @@
-# GIỚI THIỆU LILIANA WEB PET – BẠN ĐỒNG HÀNH ĐÁNG YÊU TRÊN MỌI TRANG WEB
-
-## 🌟 Liliana Web Pet là gì?
-
-**Liliana Web Pet (Lili Web Pet)** là một tiện ích mở rộng (extension) giải trí trên trình duyệt máy tính, mang đến cho bạn một "thú cưng ảo" sống động ngay trên màn hình khi lướt web: cô nàng hồ ly chín đuôi Liliana đáng yêu và uyển chuyển.
+# GIỚI THIỆU TENIIKO ANIME COMPANION – BẠN ĐỒNG HÀNH ĐÁNG YÊU TRÊN MỌI TRANG WEB
 
 <p align="center">
-  <img src="./demo.png" width="500">
+  <img src="./logo.png" width="160" alt="Teniiko Anime Companion Logo">
 </p>
 
-Đây là dự án fan-art phi thương mại lấy cảm hứng từ nhân vật Liliana trong tựa game Liên Quân Mobile, được tạo ra dành riêng cho cộng đồng yêu thích nhân vật và tôn trọng bản quyền gốc. Đặc biệt, tiện ích hoàn toàn là mã nguồn mở (open-source) — bất kỳ ai cũng có thể tải source code về để thay đổi bộ ảnh nhân vật (sprite), chỉnh sửa lời thoại và biến thành nhân vật yêu thích của riêng mình.
+## 🌟 Teniiko Anime Companion là gì?
+
+**Teniiko Anime Companion** là tiện ích mở rộng (extension) giải trí mã nguồn mở, siêu nhẹ trên trình duyệt máy tính, đưa hai nhân vật mang bản sắc riêng lên màn hình khi bạn lướt web: **Teniiko** (cô nàng hồ ly hơi kiêu kỳ nhưng dễ dỗ dành) và **Liliana** (lấy cảm hứng từ *Liên Quân Mobile*).
+
+<p align="center">
+  <img src="./demo.png" width="480" alt="Demo Teniiko trên trình duyệt">
+  <img src="./demo2.jpg" width="480" alt="Demo tương tác và minigame Teniiko">
+</p>
+
+Dự án phát triển trên nền tảng đa nhân vật của [LWG13/TeniikoAnimeCompanion-Extension](https://github.com/LWG13/TeniikoAnimeCompanion-Extension) (đã công bố trên [Unikorn](https://unikorn.vn/p/lilianawebpet)), phân chia rõ ràng giữa hai nhóm nội dung để dễ quản lý bản quyền, bảo trì sprite và mở rộng dài hạn:
+
+* **Nhóm Original Character (OC):** Gồm **Teniiko** và các nhân vật gốc tự thiết kế — trọng tâm phát triển lâu dài, có cá tính riêng, hỗ trợ đầy đủ hệ thống mood, tương tác, lời thoại và minigame như **Cân bằng năng lượng**.
+* **Nhóm Fan Tribute:** Gồm các bản tri ân cộng đồng như **Liliana** — tách riêng bộ tài nguyên, lời thoại và nhánh/cấu hình riêng để giữ mạch nhận diện rõ ràng và không trộn lẫn với lộ trình OC.
 
 ## 💖 Giải quyết vấn đề gì cho bạn?
 
-Làm việc, học tập hay lướt web hàng giờ liền trước màn hình rất dễ gây nhàm chán, mệt mỏi và cô đơn. Liliana Web Pet mang lại trải nghiệm thư giãn nhẹ nhàng ngay trong lúc bạn làm việc: nhìn Lili đi lại, chạy nhảy hay ngủ gật trên các dòng chữ sẽ giúp giảm căng thẳng và tạo cảm giác luôn có một người bạn nhỏ đồng hành mỗi ngày.
+Ngồi làm việc, học tập hay đọc tài liệu hàng giờ trước màn hình dễ gây căng thẳng, mệt mỏi và mất tập trung. Teniiko Anime Companion tạo ra những khoảng nghỉ ngắn nhẹ nhàng ngay trên trình duyệt: bước đi, ngồi nghỉ, chải đuôi, đổi mood hay thả vài câu thoại đúng lúc giúp màn hình bớt khô khan mà vẫn giữ tốc độ mượt mà.
 
 ## ✨ Các tính năng chính
 
-* **Tương tác thời gian thực:** Dùng chuột kéo thả, trò chuyện, vuốt ve hoặc cho Lili ăn; cô nàng sẽ phản hồi bằng những biểu cảm đáng yêu như thả tim hay ngại ngùng.
-* **Hoạt động tự do sinh động:** Khi bạn bận rộn, Lili tự khám phá trang web, bước đi trên thanh công cụ hoặc lăn ra ngủ ngay trên màn hình.
-* **Hệ thống cảm xúc phong phú:** Trạng thái cảm xúc thay đổi tự nhiên theo hành động của bạn.
-* **Bảng điều khiển Pop-up tiện lợi:** Bấm vào biểu tượng extension để mở bảng nút điều khiển nhanh gồm **Ẩn/Hiện nhân vật** và các tương tác (**Chào, Khen, Ngồi/Đứng, Ngủ**).
-* **Bảo mật quyền riêng tư:** Tiện ích chỉ yêu cầu quyền hiển thị trên trang web (`activeTab`/`scripting`) để nhân vật xuất hiện và di chuyển, tuyệt đối không thu thập dữ liệu cá nhân hay lịch sử duyệt web.
+* **Extension cực nhẹ & mượt mà:** Xây dựng bằng vanilla HTML/CSS/JS không phụ thuộc framework nặng, tiền tải frame theo ngữ cảnh, tối ưu sprite (hướng tới WebP/PNG gọn nhẹ, tầm 50–100 KB/ảnh) để hạn chế tốn RAM khi mở nhiều tab.
+* **Hai nhân vật với bản sắc riêng:** Hỗ trợ chuyển đổi và đồng hành cùng hai nhân vật khác nhau — **Teniiko** (OC) và **Liliana** (Fan Tribute) — mỗi bên có bộ ảnh, nhịp chuyển động, cảm xúc và cấu hình riêng.
+* **Chạm hitbox từng vùng cơ thể:** Nhận diện riêng các vùng `head`, `ear`, `body`, `tail` với chuỗi hoạt ảnh nhiều khung hình, kết hợp kéo thả và rơi xuống cạnh dưới màn hình tự nhiên.
+* **Hệ thống mood động:** Điểm cảm xúc thay đổi liên tục theo từng tương tác (`click`, `hello`, khen ngợi, spam chọc hoặc thắng/thua/hụt sao trong game), ảnh hưởng trực tiếp tới sắc thái phản hồi của nhân vật.
+* **Lời thoại theo ngữ cảnh & âm thanh:** Mỗi nhân vật có kho câu thoại riêng theo từng vùng chạm, mức mood và tình huống (chào hỏi, khen ngợi, chọc nhiều, phản ứng trong game), kèm hiệu ứng âm thanh tùy chọn.
+* **Minigame Hứng sao kế thừa từ Lili & mở rộng:** Tích hợp khung host `petMinigameHost.js` cô lập CSS qua Shadow DOM, giữ lại minigame **Hứng sao** từ Liliana (đồng bộ cảm xúc và bong bóng thoại nổi bật trên lớp game) đồng thời mở đường cho **Cân bằng năng lượng** của Teniiko.
+* **Bảng điều khiển Pop-up nhanh:** Gọi/ẩn nhân vật, triệu hồi rơi xuống, chuyển ngồi/đứng, chào hỏi, khen ngợi, chải đuôi (nếu nhân vật hỗ trợ), cho ngủ hoặc mở minigame.
+* **Bảo mật quyền riêng tư:** Chỉ hoạt động trong phạm vi hiển thị tiện ích trên trang và lưu trạng thái cục bộ (`chrome.storage.local`), không thu thập dữ liệu cá nhân hay lịch sử duyệt web.
 
 ## 🎯 Ai nên sử dụng?
 
-* Học sinh, sinh viên, dân văn phòng làm việc nhiều giờ trên máy tính cần thư giãn nhẹ nhàng.
-* Người yêu thích Anime, Game, tạo hình hồ ly chín đuôi hoặc muốn tìm một người bạn ảo khi lướt web.
-* Lập trình viên, họa sĩ muốn dùng mã nguồn mở để tự tạo web pet cho nhân vật mình thích.
+* Học sinh, sinh viên, dân văn phòng cần bạn đồng hành nhẹ nhàng khi làm việc nhiều giờ trên trình duyệt.
+* Người yêu thích anime, nhân vật hồ ly và các tiện ích desktop/web pet có chiều sâu tương tác.
+* Lập trình viên, họa sĩ muốn dùng mã nguồn mở (vanilla HTML/CSS/JS) để thử nghiệm sprite, bộ lời thoại, hệ thống mood hoặc xây dựng nhân vật OC riêng.
 
 ## 🚀 Cách cài đặt (Tải & Giải nén)
 
-Hỗ trợ các trình duyệt nhân Chromium như **Google Chrome, Microsoft Edge, Brave, Cốc Cốc**:
+Tương thích với các trình duyệt nhân Chromium như **Google Chrome, Microsoft Edge, Brave, Cốc Cốc**:
 
-1. **Tải mã nguồn:** Truy cập kho GitHub [LWG13/LilianaWebPet-Extension](https://github.com/LWG13/LilianaWebPet-Extension) và tải tệp `LilianaShimeji.zip` về máy.
-2. **Giải nén thư mục:** Nhấp chuột phải vào `LilianaShimeji.zip`, chọn **Extract All / Giải nén** ra một thư mục cố định (không chọn trực tiếp file `.zip` khi cài, và không xóa thư mục này sau khi cài).
-3. **Nạp tiện ích:** Mở `chrome://extensions` (hoặc trang quản lý tiện ích của trình duyệt), bật **Chế độ nhà phát triển (Developer mode)**, nhấn **Load unpacked (Tải tiện ích đã giải nén)** và chọn thư mục vừa giải nén.
-4. **Trải nghiệm:** Ghim và bấm vào biểu tượng Lili trên thanh công cụ để gọi cô nàng xuất hiện, sau đó kéo thả hoặc dùng bảng pop-up để tương tác.
+1. **Tải mã nguồn:** Truy cập kho [LWG13/TeniikoAnimeCompanion-Extension](https://github.com/LWG13/TeniikoAnimeCompanion-Extension) (hoặc tải gói `TeniikoAnimeCompanion.zip` nếu có sẵn trong bản phát hành/repo) và lưu về máy.
+2. **Giải nén thư mục:** Giải nén ra một thư mục cố định trên máy (không nạp trực tiếp file `.zip` và không xóa thư mục sau khi cài).
+3. **Nạp tiện ích:** Mở `chrome://extensions`, bật **Developer mode / Chế độ nhà phát triển**, chọn **Load unpacked / Tải tiện ích đã giải nén** và trỏ tới thư mục vừa giải nén.
+4. **Trải nghiệm:** Ghim biểu tượng tiện ích trên thanh công cụ, chọn **Teniiko** hoặc **Liliana** để gọi nhân vật xuất hiện, sau đó kéo thả, chạm hitbox, theo dõi mood hoặc mở minigame hứng sao từ pop-up.
 
-## 🛡️ Điểm khác biệt của Liliana Web Pet
+## 🛡️ Điểm khác biệt của Teniiko Anime Companion
 
-* **Đồ họa fan-art trau chuốt:** Giữ nét vẽ anime/game mềm mại với chiếc ô và 9 chiếc đuôi xù đặc trưng thay vì đồ họa pixel đơn giản.
-* **Tương tác theo từng bộ phận & lời thoại riêng:** Chạm vào đôi tai, vuốt ve đuôi xù hay dành lời khen đều kích hoạt phản ứng và câu thoại xuất hiện cho từng tương tác khác nhau, tăng sự đa dạng và sinh động, thay vì lặp lại nhàm chán. Khác với các Shimeji hay web pet thông thường chỉ lặp lại vài động tác máy móc, Lili Web Pet có hệ thống phản hồi bằng lời nói theo từng vùng tương tác (click vào tai, đuôi, hoặc khen ngợi), giúp nhân vật bộc lộ cảm xúc tự nhiên và tạo cảm giác bầu bạn sống động ngay trên trình duyệt.
-* **Siêu nhẹ & mượt mà:** Tối ưu hiệu năng, không ngốn RAM dù mở nhiều tab, kết hợp chuỗi hoạt ảnh tự nhiên không lặp lại nhàm chán.
+* **Phân chia OC & Fan Tribute rõ ràng:** Tách bạch nhân vật gốc (**Teniiko**) khỏi bản fan tribute (**Liliana**) để giữ mạch thương hiệu, quản lý tài nguyên và lộ trình phát triển minh bạch.
+* **Tương tác có chiều sâu hơn shimeji tĩnh:** Không chỉ lặp lại vài ảnh rời rạc; kết hợp hitbox đa vùng, mood biến thiên, lời thoại phân tầng và bong bóng thoại nổi bật khi chơi minigame.
+* **Tối ưu cho cả trải nghiệm lẫn hiệu năng:** Giữ lõi `petEngine.js` gọn nhẹ, dễ thay sprite và dễ mở rộng thêm nhân vật mà không làm phình tiện ích.
