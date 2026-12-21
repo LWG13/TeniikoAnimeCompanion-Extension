@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Teniiko Anime Companion",
+  "version": "1.0.2",
+  "description": "Interactive anime companions (Liliana & Tiniko) on web pages with mood dialogues and minigames.",
+  "icons": {
+      "16": "logo.png",
+      "32": "logo.png",
+      "48": "logo.png",
+      "128": "logo.png"
+   },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://cdn.jsdelivr.net/*"
+  ],
+  "action": {
+    "default_title": "Teniiko Anime Companion",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "logo.png",
+      "32": "logo.png",
+      "48": "logo.png",
+      "128": "logo.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": [
+        "engine/petBase.css",
+        "characters/liliana/style.css",
+        "characters/tiniko/style.css"
+      ],
+      "js": [
+        "characters/liliana/config.js",
+        "characters/liliana/dialogues.js",
+        "characters/tiniko/config.js",
+        "characters/tiniko/dialogues.js",
+        "engine/gameHost.js",
+        "characters/liliana/bucketStarGame/bucketStarGame.js",
+        "characters/liliana/bucketStarGame/register.js",
+        "engine/companionEngine.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "characters/*/style.css",
+        "characters/liliana/bucketStarGame/style.css",
+        "characters/liliana/bucketStarGame/assets/bucket.png",
+        "characters/liliana/bucketStarGame/assets/blue-star.png",
+        "characters/liliana/bucketStarGame/assets/gold-star.png",
+        "sound/*.mp3"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
