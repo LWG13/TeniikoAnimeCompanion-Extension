@@ -140,7 +140,7 @@
   function createPetEngine(rawConfig, options = {}) {
     const cfg = normalizeCharacterConfig(rawConfig);
     const dialogues = options.dialogues || {};
-    const audioPack = options.audio || {};
+    const audioPack = options.sounds || {};
 
     const quotesByPart = dialogues.byPart || {};
     const quotesPoke = dialogues.poke || [
@@ -148,18 +148,12 @@
       "Đừng chọc nữa!",
     ];
 
-    const bubbleSound = audioPack.bubbleSound || [
-      new Audio(assetUrlLocal("sound/heh.mp3")),
-      new Audio(assetUrlLocal("sound/ehh.mp3")),
-      new Audio(assetUrlLocal("sound/laugh.mp3")),
-    ];
-    const complimentSound = audioPack.complimentSound || [
-      new Audio(assetUrlLocal("sound/ara-ara.mp3")),
-      new Audio(assetUrlLocal("sound/chuckle.mp3")),
-    ];
-    const helloAudio =
-      audioPack.helloAudio || new Audio(assetUrlLocal("sound/hello.mp3"));
-    helloAudio.volume = 1;
+    const bubbleSound = audioPack.bubbleSound
+    
+    const complimentSound = audioPack.complimentSound 
+
+    const hmphSound = audioPack.tease
+    const helloAudio = audioPack.helloSound
 
     function ensurePetDOM() {
       let root = document.getElementById(cfg.domId);
@@ -491,29 +485,92 @@
 
     let bubbleAudioCtx = null;
     let bubbleGain = null;
+    let currentAudio = null;
     const connectedAudio = new WeakSet();
 
-    function playSoundList(list, volume = 1.2) {
-      if (waveTimer !== null || !Array.isArray(list) || !list.length) return;
-      const audio = list[Math.floor(Math.random() * list.length)];
-      if (!audio) return;
+    function ensureAudioGain(volume = 1.2) {
       const AudioCtx = global.AudioContext || global.webkitAudioContext;
-      if (AudioCtx) {
+      if (!AudioCtx) return null;
+      try {
         if (!bubbleAudioCtx) {
           bubbleAudioCtx = new AudioCtx();
           bubbleGain = bubbleAudioCtx.createGain();
           bubbleGain.connect(bubbleAudioCtx.destination);
         }
-        if (bubbleAudioCtx.state === "suspended") bubbleAudioCtx.resume();
-        if (!connectedAudio.has(audio)) {
-          bubbleAudioCtx.createMediaElementSource(audio).connect(bubbleGain);
-          connectedAudio.add(audio);
-        }
-        bubbleGain.gain.value = volume;
+        bubbleGain.gain.value = Math.max(0, volume);
+        return bubbleAudioCtx;
+      } catch (_) {
+        bubbleAudioCtx = null;
+        bubbleGain = null;
+        return null;
       }
-      audio.currentTime = 0;
-      audio.play()?.catch(() => {});
     }
+
+    function playSoundList(list, volume = 1.2, { ignoreWave = false } = {}) {
+      if (!ignoreWave && waveTimer !== null) return;
+      if (!Array.isArray(list) || !list.length) return;
+
+      const flat = list
+        .flat(Infinity)
+        .filter((item) => item && typeof item.play === "function");
+      if (!flat.length) return;
+
+      const audio = flat[Math.floor(Math.random() * flat.length)];
+
+      // Dừng âm thanh trước đó để không chồng tiếng khi đổi action từ popup
+      if (currentAudio && currentAudio !== audio) {
+        try {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+        } catch (_) {}
+      }
+      currentAudio = audio;
+
+      const ctx = ensureAudioGain(volume);
+
+      const startPlay = () => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+
+          if (ctx && bubbleGain) {
+            if (!connectedAudio.has(audio)) {
+              const source = ctx.createMediaElementSource(audio);
+              source.connect(bubbleGain);
+              connectedAudio.add(audio);
+            }
+            audio.volume = 1;
+          } else {
+            audio.volume = Math.min(1, Math.max(0, volume));
+          }
+
+          const p = audio.play();
+          if (p && typeof p.catch === "function") {
+            p.catch((err) => {
+              if (err && err.name !== "AbortError") {
+                console.warn("[PetEngine] Audio play failed:", err);
+              }
+            });
+          }
+        } catch (err) {
+          // Chỉ fallback audio.volume nếu audio chưa từng nối vào AudioContext
+          if (!connectedAudio.has(audio)) {
+            audio.volume = Math.min(1, Math.max(0, volume));
+            audio.play()?.catch(() => {});
+          } else {
+            console.warn("[PetEngine] Audio graph error:", err);
+          }
+        }
+      };
+
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().then(startPlay).catch(startPlay);
+      } else {
+        startPlay();
+      }
+    }
+
+
 
     function updateBubblePos() {
       if (!bubbleSpeech) return;
@@ -574,6 +631,15 @@
       clearTimeout(bubbleTimeout);
       if (bubbleSpeech) bubbleSpeech.style.opacity = "0";
     }
+    
+    let lastHitboxSoundAt = 0;
+    const HITBOX_SOUND_COOLDOWN_MS = 1400;
+
+    function canPlayHitboxSound(now = Date.now()) {
+      if (now - lastHitboxSoundAt < HITBOX_SOUND_COOLDOWN_MS) return false;
+      lastHitboxSoundAt = now;
+      return true;
+    }
 
     function triggerDialogue(part, option = "default", force = false) {
       if (part === "gameEmotion") {
@@ -583,7 +649,9 @@
         return;
       }
       if (isGameMode) return;
-      if (!force && part !== "compliment" && Math.random() >= 0.4) return;
+
+      const isSpecial = force || part === "compliment" || part === "tease";
+      if (!isSpecial && Math.random() >= 0.60) return;
 
       pokeCount += 1;
       clearTimeout(pokeResetTimeout);
@@ -597,16 +665,28 @@
         playSoundList(complimentSound);
         return;
       }
+      if (part === "tease") {
+        const list = pickQuoteBucket(quotesByPart.tease);
+        showBubble(pickRandom(list));
+        playSoundList(hmphSound);
+        return;
+      }
 
-      if (pokeCount >= 4) {
+      if (pokeCount >= 4 && option !== "hello" ) {
         adjustMood(cfg.moodMeta.deltas?.pokeSpam ?? -4);
         showBubble(pickRandom(pickQuoteBucket(quotesPoke)));
-      } else {
-        const bucket = quotesByPart[part] || quotesByPart.default;
-        showBubble(pickRandom(pickQuoteBucket(bucket)));
-        if (option !== "hello" && Math.random() < 0.4) playSoundList(bubbleSound);
+        if (canPlayHitboxSound()) playSoundList(bubbleSound);
+        return;
+      }
+
+      const bucket = quotesByPart[part] || quotesByPart.default;
+      showBubble(pickRandom(pickQuoteBucket(bucket)));
+
+      if (option !== "hello" && Math.random() < 0.7 && canPlayHitboxSound()) {
+        playSoundList(bubbleSound);
       }
     }
+
 
     function setPose(pose) {
       const frames = cfg.petImages[pose];
@@ -902,8 +982,17 @@
       petState.direction = "idle";
       setPose("standing");
       preloadImages(frames);
-      triggerDialogue("compliment", option || actionKey, true);
-
+      
+      if(actionKey === "complimentTail" ||
+         actionKey === "complimentBeauty" ||
+         actionKey === "complimentKimono" ||
+         actionKey === "soothe") {
+         triggerDialogue("compliment", option || actionKey, true);
+      }
+      else if(actionKey === "tease") {
+         triggerDialogue("tease", option || actionKey, true);
+      }
+      
       let idx = 0;
       let retry = 0;
       const step = () => {
@@ -998,7 +1087,7 @@
       petState.direction = "idle";
       setPose("standing");
       preloadImages(frames);
-      playSoundList([helloAudio], 1.2);
+      playSoundList([helloAudio], 1.2, { ignoreWave: true });
       let idx = 0;
       applyImageWhenReady(frames[0], () => petState.action === "hello");
       waveTimer = setInterval(() => {
