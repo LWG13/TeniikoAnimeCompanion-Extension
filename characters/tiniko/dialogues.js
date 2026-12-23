@@ -1,5 +1,16 @@
 (function attachTinikoDialogues(global) {
   "use strict";
+  
+   function assetUrlLocal(path) {
+    if (
+      typeof chrome !== "undefined" &&
+      chrome.runtime &&
+      typeof chrome.runtime.getURL === "function"
+    ) {
+      return chrome.runtime.getURL(path);
+    }
+    return path;
+  }
 
   const TINIKO_DIALOGUES = Object.freeze({
     byPart: Object.freeze({
@@ -101,8 +112,9 @@
             "Dỗ thế vẫn chưa đủ đâu, thử lại xem.",
             "Hừ... nghe cũng đỡ ngột ngạt hơn một chút.",
           ]),
-        }),
-        tease: Object.freeze({
+        }),   
+      }),
+      tease: Object.freeze({
           soft: Object.freeze([
             "Cậu gan thật đấy, dám trêu tôi trước mặt luôn à?",
             "Cứ cười đi, lát nữa đừng cầu cứu tôi.",
@@ -116,7 +128,6 @@
             "Đừng có quá trớn, tôi dỗi thật đấy!",
           ]),
         }),
-      }),
     }),
     poke: Object.freeze({
       soft: Object.freeze([
@@ -134,5 +145,23 @@
     }),
   });
 
+  const TINIKO_SOUND = Object.freeze({
+    bubbleSound: Object.freeze([
+      new Audio(assetUrlLocal("sound/heh.mp3")),
+      new Audio(assetUrlLocal("sound/ehh.mp3")),
+      new Audio(assetUrlLocal("sound/laugh.mp3")),
+    ]),
+    complimentSound: Object.freeze([
+      new Audio(assetUrlLocal("sound/ara-ara.mp3")),
+      new Audio(assetUrlLocal("sound/chuckle.mp3")),
+    ]),
+    tease: Object.freeze([
+      new Audio(assetUrlLocal("sound/hmph1.mp3")),
+      new Audio(assetUrlLocal("sound/hmph3.mp3")),
+    ]),
+    
+  })
+
+  global.TINIKO_SOUND = TINIKO_SOUND;
   global.TINIKO_DIALOGUES = TINIKO_DIALOGUES;
 })(typeof window !== "undefined" ? window : globalThis);
