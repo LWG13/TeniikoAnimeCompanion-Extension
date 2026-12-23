@@ -7,11 +7,14 @@
     liliana: () => ({
       config: global.LILIANA_CONFIG,
       dialogues: global.LILIANA_DIALOGUES,
+      sounds: global.LILIANA_SOUND,
     }),
     tiniko: () => ({
       config: global.TINIKO_CONFIG,
       dialogues: global.TINIKO_DIALOGUES,
+      sounds: global.TINIKO_SOUND,
     }),
+    
   });
 
   let currentEngine = null;
@@ -34,6 +37,7 @@
     currentId = targetId;
     currentEngine = global.createPetEngine(entry.config, {
       dialogues: entry.dialogues || {},
+      sounds: entry.sounds || {}
     });
   }
 
