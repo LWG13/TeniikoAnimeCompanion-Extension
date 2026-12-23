@@ -97,7 +97,7 @@
 
     images: Object.freeze({
       standing: rangeLilianaPng("standing", "standing", 3),
-      sitting: rangeLilianaPng("sitting", "sitting", 4),
+      sitting: rangeLilianaPng("sitting", "sitting", 3),
       sittingFall: [buildLilianaAssetUrl("sitting/sitting4.png")],
       sitDown: [
         buildLilianaAssetUrl("standing/standing1.png"),
