@@ -1,6 +1,17 @@
 (function attachLilianaDialogues(global) {
   "use strict";
 
+  function assetUrlLocal(path) {
+    if (
+      typeof chrome !== "undefined" &&
+      chrome.runtime &&
+      typeof chrome.runtime.getURL === "function"
+    ) {
+      return chrome.runtime.getURL(path);
+    }
+    return path;
+  }
+  
   const LILIANA_DIALOGUES = Object.freeze({
     byPart: Object.freeze({
       head: Object.freeze({
@@ -154,5 +165,20 @@
     }),
   });
 
+  const LILIANA_SOUND = Object.freeze({
+    bubbleSound: Object.freeze([
+      new Audio(assetUrlLocal("sound/heh.mp3")),
+      new Audio(assetUrlLocal("sound/ehh.mp3")),
+      new Audio(assetUrlLocal("sound/laugh.mp3")),
+    ]),
+    complimentSound: Object.freeze([
+      new Audio(assetUrlLocal("sound/ara-ara.mp3")),
+      new Audio(assetUrlLocal("sound/chuckle.mp3")),
+    ]),
+    helloSound: new Audio(assetUrlLocal("sound/hello.mp3"))
+    
+  })
+
+  global.LILIANA_SOUND = LILIANA_SOUND;
   global.LILIANA_DIALOGUES = LILIANA_DIALOGUES;
 })(typeof window !== "undefined" ? window : globalThis);
