@@ -76,6 +76,10 @@ const DEFAULT_CHARACTER_PROFILES = Object.freeze({
         }),
       }),
     ]),
+    minigame: Object.freeze({
+      label: "Trò chơi cân bằng năng lượng",
+      msg: Object.freeze({ type: "PET_OPEN_MINIGAME" }),
+    }),
   }),
 });
 
