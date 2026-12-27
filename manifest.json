@@ -4,11 +4,11 @@
   "version": "1.0.2",
   "description": "Interactive anime companions (Liliana & Tiniko) on web pages with mood dialogues and minigames.",
   "icons": {
-      "16": "logo.png",
-      "32": "logo.png",
-      "48": "logo.png",
-      "128": "logo.png"
-   },
+    "16": "logo.png",
+    "32": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
+  },
   "permissions": [
     "storage"
   ],
@@ -41,6 +41,8 @@
         "engine/gameHost.js",
         "characters/liliana/bucketStarGame/bucketStarGame.js",
         "characters/liliana/bucketStarGame/register.js",
+        "characters/tiniko/energyBalanceGame/energyBalanceGame.js",
+        "characters/tiniko/energyBalanceGame/register.js",
         "engine/companionEngine.js",
         "content.js"
       ],
@@ -55,6 +57,9 @@
         "characters/liliana/bucketStarGame/assets/bucket.png",
         "characters/liliana/bucketStarGame/assets/blue-star.png",
         "characters/liliana/bucketStarGame/assets/gold-star.png",
+        "characters/tiniko/energyBalanceGame/style.css",
+        "characters/tiniko/energyBalanceGame/assets/tiniko.png",
+        "characters/tiniko/energyBalanceGame/assets/spiritOrb.png",
         "sound/*.mp3"
       ],
       "matches": ["<all_urls>"]
