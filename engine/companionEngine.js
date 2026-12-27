@@ -55,6 +55,28 @@
       return [];
     };
 
+    const resolveGameEmotion = (emotionKey, fallback = []) => {
+      if (typeof rawConfig.resolveGameEmotionFrames === "function") {
+        const frames = rawConfig.resolveGameEmotionFrames(emotionKey, null);
+        if (Array.isArray(frames) && frames.length) return frames;
+      }
+      const emotions = images?.gameEmotion;
+      if (emotions && Array.isArray(emotions[emotionKey]) && emotions[emotionKey].length) {
+        return emotions[emotionKey];
+      }
+      return fallback;
+    };
+
+    const gameEmotion = {
+      win: resolveGameEmotion("win", []),
+      loss: resolveGameEmotion("loss", []),
+      catchStar: resolveGameEmotion("catchStar", []),
+      missStar: resolveGameEmotion("missStar", []),
+      inPart: resolveGameEmotion("inPart", []),
+      overPart: resolveGameEmotion("overPart", []),
+      underPart: resolveGameEmotion("underPart", []),
+    };
+
     const petImages = {
       standing: resolveLifecycle("standing"),
       sitting: resolveLifecycle("sitting"),
@@ -112,6 +134,7 @@
           ? rawConfig.resolveMoodLevel
           : (score) => (score >= 65 ? "soft" : score >= 35 ? "neutral" : "pouting"),
       resolvePopupFrames: resolvePopup,
+      resolveGameEmotionFrames: resolveGameEmotion,
       scales,
       petImages,
       sitDownFrames: resolveLifecycle("sitDown"),
@@ -128,12 +151,8 @@
         drag: resolveLifecycle("dragging"),
         falling: resolveLifecycle("falling"),
       },
-      bucketStarEmotion: images?.gameEmotion || {
-        win: [],
-        loss: [],
-        catchStar: [],
-        missStar: [],
-      },
+      gameEmotion,
+      bucketStarEmotion: gameEmotion,
     };
   }
 
@@ -148,12 +167,10 @@
       "Đừng chọc nữa!",
     ];
 
-    const bubbleSound = audioPack.bubbleSound
-    
-    const complimentSound = audioPack.complimentSound 
-
-    const hmphSound = audioPack.tease
-    const helloAudio = audioPack.helloSound
+    const bubbleSound = audioPack.bubbleSound;
+    const complimentSound = audioPack.complimentSound;
+    const hmphSound = audioPack.tease;
+    const helloAudio = audioPack.helloSound;
 
     function ensurePetDOM() {
       let root = document.getElementById(cfg.domId);
@@ -517,7 +534,6 @@
 
       const audio = flat[Math.floor(Math.random() * flat.length)];
 
-      // Dừng âm thanh trước đó để không chồng tiếng khi đổi action từ popup
       if (currentAudio && currentAudio !== audio) {
         try {
           currentAudio.pause();
@@ -553,7 +569,6 @@
             });
           }
         } catch (err) {
-          // Chỉ fallback audio.volume nếu audio chưa từng nối vào AudioContext
           if (!connectedAudio.has(audio)) {
             audio.volume = Math.min(1, Math.max(0, volume));
             audio.play()?.catch(() => {});
@@ -569,8 +584,6 @@
         startPlay();
       }
     }
-
-
 
     function updateBubblePos() {
       if (!bubbleSpeech) return;
@@ -631,7 +644,7 @@
       clearTimeout(bubbleTimeout);
       if (bubbleSpeech) bubbleSpeech.style.opacity = "0";
     }
-    
+
     let lastHitboxSoundAt = 0;
     const HITBOX_SOUND_COOLDOWN_MS = 1400;
 
@@ -644,7 +657,12 @@
     function triggerDialogue(part, option = "default", force = false) {
       if (part === "gameEmotion") {
         if (!isGameMode) return;
-        const list = pickQuoteBucket(quotesByPart.gameEmotion?.bucketStarGame?.[option]);
+        const gameQuotes = quotesByPart.gameEmotion || {};
+        const gameBucket =
+          (cfg.minigame?.id && gameQuotes[cfg.minigame.id]) ||
+          gameQuotes.bucketStarGame ||
+          gameQuotes;
+        const list = pickQuoteBucket(gameBucket?.[option]);
         showBubble(pickRandom(list), true);
         return;
       }
@@ -672,7 +690,7 @@
         return;
       }
 
-      if (pokeCount >= 4 && option !== "hello" ) {
+      if (pokeCount >= 4 && option !== "hello") {
         adjustMood(cfg.moodMeta.deltas?.pokeSpam ?? -4);
         showBubble(pickRandom(pickQuoteBucket(quotesPoke)));
         if (canPlayHitboxSound()) playSoundList(bubbleSound);
@@ -686,7 +704,6 @@
         playSoundList(bubbleSound);
       }
     }
-
 
     function setPose(pose) {
       const frames = cfg.petImages[pose];
@@ -982,17 +999,18 @@
       petState.direction = "idle";
       setPose("standing");
       preloadImages(frames);
-      
-      if(actionKey === "complimentTail" ||
-         actionKey === "complimentBeauty" ||
-         actionKey === "complimentKimono" ||
-         actionKey === "soothe") {
-         triggerDialogue("compliment", option || actionKey, true);
+
+      if (
+        actionKey === "complimentTail" ||
+        actionKey === "complimentBeauty" ||
+        actionKey === "complimentKimono" ||
+        actionKey === "soothe"
+      ) {
+        triggerDialogue("compliment", option || actionKey, true);
+      } else if (actionKey === "tease") {
+        triggerDialogue("tease", option || actionKey, true);
       }
-      else if(actionKey === "tease") {
-         triggerDialogue("tease", option || actionKey, true);
-      }
-      
+
       let idx = 0;
       let retry = 0;
       const step = () => {
@@ -1308,38 +1326,27 @@
 
     function stopEmotion() {
       clearInterval(emotionTimer);
+      clearTimeout(emotionTimer);
       clearTimeout(emotionTimeout);
       emotionTimer = null;
       emotionTimeout = null;
       isPlayingEmotion = false;
     }
 
-    function playEmotion(frames, durationMs, type, fn) {
-      if (!cfg.hasStarGame || !isGameMode || !frames?.length) return;
-      if (isPlayingEmotion) return;
-      stopEmotion();
-      isPlayingEmotion = true;
-      preloadImages(frames);
-      applyImageWhenReady(frames[0], () => isGameMode);
-      fn?.();
-      if (type === "loss" || frames.length === 1) return;
-      let idx = 0;
-      emotionTimer = setInterval(() => {
-        idx = (idx + 1) % frames.length;
-        applyImageWhenReady(frames[idx], () => isGameMode);
-      }, type === "catchStar" ? 450 : type === "missStar" ? 570 : 350);
-      if (type !== "win" && durationMs > 0) {
-        emotionTimeout = setTimeout(() => {
-          stopEmotion();
-          if (isGameMode) setPose("standing");
-        }, durationMs);
-      }
+
+    
+    function hasGameModeSupport() {
+      return Boolean(cfg.hasStarGame || cfg.minigame?.id);
     }
 
     function enterGameMode() {
-      if (!cfg.hasStarGame || isGameMode || !petState.isVisible) return;
+      if (!hasGameModeSupport() || isGameMode || !petState.isVisible) return;
       const rect = petRoot.getBoundingClientRect();
-      savedGameRect = { left: rect.left, top: rect.top, wasSitting: petState.pose === "sitting" };
+      savedGameRect = {
+        left: rect.left,
+        top: rect.top,
+        wasSitting: petState.pose === "sitting",
+      };
       isGameMode = true;
       isGameFinished = false;
       cancelAllAnimations(true);
@@ -1347,15 +1354,18 @@
       Object.assign(petRoot.style, {
         position: "fixed",
         left: "75%",
+        right: "auto",
         top: "auto",
         bottom: "1px",
         width: "80px",
         height: "80px",
+        margin: "0",
         transform: "translateX(-50%)",
       });
       syncBubbleLayerForGame(true);
       hitboxes.style.pointerEvents = "none";
     }
+
 
     function exitGameMode() {
       if (!isGameMode) return;
@@ -1385,12 +1395,107 @@
       savedGameRect = null;
       resetIdle();
     }
+    
+    const LOOP_EMOTION_KEYS = new Set(["win", "catchStar"]);
+    const ONCE_TWO_FRAME_KEYS = new Set([
+      "missStar",
+      "underPart",
+      "inPart",
+      "overPart",
+    ]);
+    const ZONE_EMOTION_KEYS = new Set(["underPart", "inPart", "overPart"]);
+    
+    const gameControllerKey =
+      cfg.minigame?.controllerKey || cfg.starGame?.controllerKey;
+    const canRunGameController = Boolean(cfg.hasStarGame || cfg.minigame?.id);
 
-    if (cfg.hasStarGame && cfg.starGame?.controllerKey) {
-      global[cfg.starGame.controllerKey] = {
+    let lastZoneEmotionAt = 0;
+    const ZONE_EMOTION_COOLDOWN_MS = 1600;
+
+    function playGameEmotion(emotionKey, durationMs = 2400, type = "zone", onStart) {
+      if (!canRunGameController || !isGameMode) return;
+
+      const rawFrames = cfg.gameEmotion?.[emotionKey];
+      if (!Array.isArray(rawFrames) || !rawFrames.length) return;
+
+      const isLoop = LOOP_EMOTION_KEYS.has(emotionKey) || type === "win";
+      const isLoss = emotionKey === "loss" || type === "loss";
+      const isTwoStepStop = ONCE_TWO_FRAME_KEYS.has(emotionKey);
+
+      const frames = isTwoStepStop ? rawFrames.slice(0, 2) : rawFrames;
+
+      if (isPlayingEmotion && !isLoop && !isLoss && type === "zone") return;
+
+      stopEmotion();
+      isPlayingEmotion = true;
+      preloadImages(frames);
+      applyImageWhenReady(frames[0], () => isGameMode);
+      onStart?.();
+
+      // Thua: chỉ 1 ảnh đầu, giữ nguyên không lặp
+      if (isLoss) {
+        return;
+      }
+
+      // Thắng & hứng sao: lặp lại liên tục
+      if (isLoop) {
+        if (frames.length <= 1) return;
+        const intervalMs = emotionKey === "catchStar" ? 450 : 380;
+        let idx = 0;
+        emotionTimer = setInterval(() => {
+          if (!isGameMode) return;
+          idx = (idx + 1) % frames.length;
+          applyImageWhenReady(frames[idx], () => isGameMode);
+        }, intervalMs);
+        return;
+      }
+
+      // Hụt sao & underPart / inPart / overPart: ảnh 1 -> ảnh 2 rồi ngưng
+      if (isTwoStepStop) {
+        const stepMs =
+          emotionKey === "missStar"
+            ? 570
+            : Math.max(220, Math.min(600, Math.round(durationMs / 2)));
+
+        if (frames.length >= 2) {
+          emotionTimeout = setTimeout(() => {
+            if (!isGameMode) return;
+            applyImageWhenReady(frames[1], () => isGameMode);
+            emotionTimer = setTimeout(() => {
+              stopEmotion();
+              if (isGameMode) setPose("standing");
+            }, stepMs);
+          }, stepMs);
+        } else {
+          emotionTimeout = setTimeout(() => {
+            stopEmotion();
+            if (isGameMode) setPose("standing");
+          }, durationMs);
+        }
+        return;
+      }
+
+      // Fallback nếu có key lạ
+      if (frames.length > 1 && durationMs > 0) {
+        let idx = 0;
+        emotionTimer = setInterval(() => {
+          if (!isGameMode) return;
+          idx = (idx + 1) % frames.length;
+          applyImageWhenReady(frames[idx], () => isGameMode);
+        }, 400);
+        emotionTimeout = setTimeout(() => {
+          stopEmotion();
+          if (isGameMode) setPose("standing");
+        }, durationMs);
+      }
+    }
+
+    if (canRunGameController && gameControllerKey) {
+      global[gameControllerKey] = {
         gameStart() {
           if (isGameMode) {
             isGameFinished = false;
+            lastZoneEmotionAt = 0;
             stopEmotion();
             setPose("standing");
           } else {
@@ -1398,17 +1503,36 @@
           }
         },
         catchStar() {
-          if (!isGameMode || isGameFinished || isPlayingEmotion || Math.random() >= 0.65) return;
+          if (!isGameMode || isGameFinished || isPlayingEmotion || Math.random() >= 0.65) {
+            return;
+          }
           adjustMood(cfg.moodMeta.deltas?.catchStar ?? 2);
-          playEmotion(cfg.bucketStarEmotion.catchStar, 3500, "catchStar", () =>
+          playGameEmotion("catchStar", 3500, "catchStar", () =>
             triggerDialogue("gameEmotion", "catchStar", true)
           );
         },
         missStar() {
-          if (!isGameMode || isGameFinished || isPlayingEmotion || Math.random() >= 0.65) return;
+          if (!isGameMode || isGameFinished || isPlayingEmotion || Math.random() >= 0.65) {
+            return;
+          }
           adjustMood(cfg.moodMeta.deltas?.missStar ?? -2);
-          playEmotion(cfg.bucketStarEmotion.missStar, 3500, "missStar", () =>
+          playGameEmotion("missStar", 3500, "missStar", () =>
             triggerDialogue("gameEmotion", "missStar", true)
+          );
+        },
+        zoneState(zoneKey) {
+          if (!isGameMode || isGameFinished) return;
+          if (!ZONE_EMOTION_KEYS.has(zoneKey)) return;
+
+          const now = Date.now();
+          if (now - lastZoneEmotionAt < ZONE_EMOTION_COOLDOWN_MS) return;
+          lastZoneEmotionAt = now;
+
+          const delta = cfg.moodMeta.deltas?.[zoneKey];
+          if (typeof delta === "number") adjustMood(delta);
+
+          playGameEmotion(zoneKey, 1600, "zone", () =>
+            triggerDialogue("gameEmotion", zoneKey, true)
           );
         },
         gameWin() {
@@ -1416,7 +1540,7 @@
           isGameFinished = true;
           adjustMood(cfg.moodMeta.deltas?.gameWin ?? 12);
           stopEmotion();
-          playEmotion(cfg.bucketStarEmotion.win, 0, "win", () =>
+          playGameEmotion("win", 0, "win", () =>
             triggerDialogue("gameEmotion", "win", true)
           );
         },
@@ -1425,13 +1549,14 @@
           isGameFinished = true;
           adjustMood(cfg.moodMeta.deltas?.gameLose ?? -8);
           stopEmotion();
-          playEmotion(cfg.bucketStarEmotion.loss, 0, "loss", () =>
-            triggerDialogue("gameEmotion", "lose", true)
+          playGameEmotion("loss", 0, "loss", () =>
+            triggerDialogue("gameEmotion", "loss", true)
           );
         },
         gameEnd: exitGameMode,
       };
     }
+
 
     petVisual.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -1673,6 +1798,7 @@
       cfg.sittingFrames,
       cfg.sitDownFrames,
       cfg.handWaveFrames,
+      Object.values(cfg.gameEmotion || {}),
     ]);
 
     applySavedState((restored) => {
@@ -1687,8 +1813,29 @@
       adjustMood,
       showBubble,
       destroy(removeDom = true) {
+        stopEmotion();
+        isGameMode = false;
+        isGameFinished = false;
+        savedGameRect = null;
+        isPointerDown = false;
+        wasDragged = false;
+        pendingAction = null;
+        clearTimeout(dragResetTimeout);
+        dragResetTimeout = null;
         cancelAllAnimations(true);
         syncBubbleLayerForGame(false);
+        if (currentAudio) {
+          try {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+          } catch (_) {}
+          currentAudio = null;
+        }
+        if (bubbleAudioCtx && typeof bubbleAudioCtx.close === "function") {
+          bubbleAudioCtx.close().catch(() => {});
+          bubbleAudioCtx = null;
+          bubbleGain = null;
+        }
         global.removeEventListener("pointermove", onPointerMove);
         global.removeEventListener("pointerup", onPointerUp);
         global.removeEventListener("pointercancel", onPointerUp);
