@@ -3,7 +3,7 @@
 
   const JSDELIVR_GH_BASE = global.JSDELIVR_GH_BASE || "https://cdn.jsdelivr.net/gh";
   const PET_REPO = global.PET_REPO || "LWG13/TeniikoAnimeCompanion-Extension";
-  const TINIKO_REF = global.TINIKO_REF || global.PET_REF || "v1";
+  const TINIKO_REF = global.TINIKO_REF || global.PET_REF || "v1.0.4";
 
   const TINIKO_ROOT = "assetTiniko";
 
@@ -30,6 +30,22 @@
     return `${JSDELIVR_GH_BASE}/${PET_REPO}@${TINIKO_REF}/${cleanRoot}/${cleanPath}`;
   }
 
+  function rangeTinikoPng(folder, prefix, count) {
+    return Array.from({ length: count }, (_, i) =>
+      buildTinikoAssetUrl(`${folder}/${prefix}${i + 1}.png`)
+    );
+  }
+
+  function buildPopupActionFrames(folder, prefix, poutingFile) {
+    const base = rangeTinikoPng(folder, prefix, 2);
+    const normalLast = buildTinikoAssetUrl(`${folder}/${prefix}3.png`);
+    const poutingLast = buildTinikoAssetUrl(`${folder}/${poutingFile}`);
+    return Object.freeze({
+      normal: Object.freeze([...base, normalLast]),
+      pouting: Object.freeze([...base, poutingLast]),
+    });
+  }
+
   const TINIKO_CONFIG = Object.freeze({
     id: "tiniko",
     name: "Tiniko",
@@ -42,14 +58,14 @@
     assetRoot: TINIKO_ROOT,
     assetBase: `${JSDELIVR_GH_BASE}/${PET_REPO}@${TINIKO_REF}/${TINIKO_ROOT}`,
 
-    // Tiniko không có game hứng sao hay chải đuôi
-    hasStarGame: false,
-    starGame: null,
     supportsTailBrush: false,
+    hasStarGame: false,
+    energyBalance: null,
     minigame: Object.freeze({
       id: "energyBalance",
       label: "Cân bằng năng lượng",
       hostId: "tiniko-energy-game-host",
+      controllerKey: "TINIKO_ENERGY_GAME_CONTROLLER",
     }),
 
     mood: Object.freeze({
@@ -83,131 +99,78 @@
       sitDown: 1.75,
     }),
 
-    popupActions: Object.freeze({
-      complimentKimono: Object.freeze({
-        folder: "complimentKimono",
-        base: Object.freeze([
-          "tinikoComplimentKimono1.png",
-          "tinikoComplimentKimono2.png",
-        ]),
-        f3: Object.freeze({
-          normal: "tinikoComplimentKimono3.png",
-          pouting: "tinikoComplimentKimonoPouting3.png",
-        }),
-      }),
-      soothe: Object.freeze({
-        folder: "soothe",
-        base: Object.freeze([
-          "tinikoSoothe1.png",
-          "tinikoSoothe2.png",
-        ]),
-        f3: Object.freeze({
-          normal: "tinikoSoothe3.png",
-          pouting: "tinikoSoothePouting3.png",
-        }),
-      }),
-      tease: Object.freeze({
-        folder: "tease",
-        base: Object.freeze([
-          "tinikoTease1.png",
-          "tinikoTease2.png",
-        ]),
-        f3: Object.freeze({
-          normal: "tinikoTease3.png",
-          pouting: "tinikoTeasePouting3.png",
-        }),
-      }),
-    }),
-
-    hitbox: Object.freeze({
-      folder: "interaction",
-      changeFramesOnMood: false,
-      zones: Object.freeze({
-        head: Object.freeze([
-          "tinikoClickHead1.png",
-          "tinikoClickHead2.png",
-          "tinikoClickHead3.png",
-        ]),
-        ear: Object.freeze([
-          "tinikoClickEar1.png",
-          "tinikoClickEar2.png",
-          "tinikoClickEar3.png",
-        ]),
-        body: Object.freeze([
-          "tinikoClickBody1.png",
-          "tinikoClickBody2.png",
-          "tinikoClickBody3.png",
-        ]),
-        tail: Object.freeze([
-          "tinikoClickTail1.png",
-          "tinikoClickTail2.png",
-          "tinikoClickTail3.png",
-        ]),
-      }),
-      drag: "tinikoDrag.png",
-      falling: "tinikoFalling.png",
-    }),
-
-    lifecycle: Object.freeze({
-      standing: Object.freeze({ folder: "standing", prefix: "tinikoStanding", count: 3 }),
-      sitDown: Object.freeze({ folder: "sitDown", prefix: "tinikoSitDown", count: 3 }),
-      sitting: Object.freeze({ folder: "sitting", prefix: "tinikoSitting", count: 4 }),
-      sittingFall: "sitting/tinikoSittingFall.png",
-      sleep: Object.freeze({ folder: "sleep", prefix: "tinikoSleep", count: 7 }),
-      waking: Object.freeze({ folder: "waking", prefix: "tinikoWaking", count: 4 }),
+    images: Object.freeze({
+      standing: rangeTinikoPng("standing", "tinikoStanding", 3),
+      sitDown: rangeTinikoPng("sitDown", "tinikoSitDown", 3),
+      sitting: rangeTinikoPng("sitting", "tinikoSitting", 4),
+      sittingFall: [buildTinikoAssetUrl("sitting/tinikoSittingFall.png")],
+      sleep: rangeTinikoPng("sleep", "tinikoSleep", 7),
+      waking: rangeTinikoPng("waking", "tinikoWaking", 4),
       walking: Object.freeze({
-        left: "walking/tinikoWalkLeft.png",
-        right: "walking/tinikoWalkRight.png",
+        left: [buildTinikoAssetUrl("walking/tinikoWalkLeft.png")],
+        right: [buildTinikoAssetUrl("walking/tinikoWalkRight.png")],
+      }),
+      interaction: Object.freeze({
+        head: rangeTinikoPng("interaction", "tinikoClickHead", 3),
+        ear: rangeTinikoPng("interaction", "tinikoClickEar", 3),
+        body: rangeTinikoPng("interaction", "tinikoClickBody", 3),
+        tail: rangeTinikoPng("interaction", "tinikoClickTail", 3),
+        drag: [buildTinikoAssetUrl("interaction/tinikoDrag.png")],
+        falling: [buildTinikoAssetUrl("interaction/tinikoFalling.png")],
+      }),
+      popupActions: Object.freeze({
+        complimentKimono: buildPopupActionFrames(
+          "complimentKimono",
+          "tinikoComplimentKimono",
+          "tinikoComplimentKimonoPouting3.png"
+        ),
+        soothe: buildPopupActionFrames(
+          "soothe",
+          "tinikoSoothe",
+          "tinikoSoothePouting3.png"
+        ),
+        tease: buildPopupActionFrames(
+          "tease",
+          "tinikoTease",
+          "tinikoTeasePouting3.png"
+        ),
+      }),
+      gameEmotion: Object.freeze({
+        win: rangeTinikoPng("gameEmotion/win", "tinikoWin", 2),
+        loss: [buildTinikoAssetUrl("gameEmotion/loss/tinikoLoss.png")],
+        inPart: rangeTinikoPng("gameEmotion/inPart", "tinikoInPart", 2),
+        overPart: rangeTinikoPng("gameEmotion/overPart", "tinikoOverPart", 2),
+        underPart: rangeTinikoPng("gameEmotion/underPart", "tinikoUnderPart", 2),
       }),
     }),
 
     resolveMoodLevel: resolveTinikoMoodLevel,
 
-    resolvePopupFrames(actionKey, moodValue = 50) {
-      const entry = TINIKO_CONFIG.popupActions[actionKey];
-      if (!entry) return [];
-      const moodLevel = resolveTinikoMoodLevel(moodValue);
-      const f3File =
-        moodLevel === TINIKO_MOOD_LEVELS.POUTING
-          ? entry.f3.pouting
-          : entry.f3.normal;
-      return [...entry.base, f3File].map((file) =>
-        buildTinikoAssetUrl(`${entry.folder}/${file}`)
-      );
+    resolveLifecycleFrames(stage) {
+      const imgs = TINIKO_CONFIG.images;
+      if (stage === "left") return imgs.walking.left;
+      if (stage === "right") return imgs.walking.right;
+      if (stage === "dragging") return imgs.interaction.drag;
+      if (stage === "falling") return imgs.interaction.falling;
+      if (stage === "tailBrush") return [];
+      return imgs[stage] || [];
     },
 
     resolveHitboxFrames(zone) {
-      const zones = TINIKO_CONFIG.hitbox.zones;
-      const files = zones[zone] || zones.body;
-      return files.map((file) =>
-        buildTinikoAssetUrl(`${TINIKO_CONFIG.hitbox.folder}/${file}`)
-      );
+      const zones = TINIKO_CONFIG.images.interaction;
+      return zones[zone] || zones.body;
     },
 
-    resolveLifecycleFrames(stage) {
-      const lc = TINIKO_CONFIG.lifecycle;
-      if (stage === "left") {
-        return [buildTinikoAssetUrl(lc.walking.left)];
-      }
-      if (stage === "right") {
-        return [buildTinikoAssetUrl(lc.walking.right)];
-      }
-      if (stage === "dragging") {
-        return [buildTinikoAssetUrl(`${TINIKO_CONFIG.hitbox.folder}/${TINIKO_CONFIG.hitbox.drag}`)];
-      }
-      if (stage === "falling") {
-        return [buildTinikoAssetUrl(`${TINIKO_CONFIG.hitbox.folder}/${TINIKO_CONFIG.hitbox.falling}`)];
-      }
-      if (stage === "tailBrush") {
-        return [];
-      }
+    resolvePopupFrames(actionKey, moodValue = 50) {
+      const entry = TINIKO_CONFIG.images.popupActions[actionKey];
+      if (!entry) return [];
+      const moodLevel = resolveTinikoMoodLevel(moodValue);
+      return moodLevel === TINIKO_MOOD_LEVELS.POUTING ? entry.pouting : entry.normal;
+    },
 
-      const spec = lc[stage];
-      if (!spec) return [];
-      if (typeof spec === "string") return [buildTinikoAssetUrl(spec)];
-      return Array.from({ length: spec.count }, (_, idx) =>
-        buildTinikoAssetUrl(`${spec.folder}/${spec.prefix}${idx + 1}.png`)
-      );
+    resolveGameEmotionFrames(emotionKey, fallback = []) {
+      const emotions = TINIKO_CONFIG.images.gameEmotion;
+      return emotions[emotionKey] || fallback;
     },
   });
 
