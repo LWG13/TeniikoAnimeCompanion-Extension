@@ -108,7 +108,7 @@
       try {
         adapter?.onClose?.(ctx);
       } catch {
-        // Bỏ qua lỗi dọn dẹp khi đóng game
+
       }
       activeSession = null;
     }
