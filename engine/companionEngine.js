@@ -1396,15 +1396,15 @@
       resetIdle();
     }
     
-    const LOOP_EMOTION_KEYS = new Set(["win", "catchStar"]);
+    const LOOP_EMOTION_KEYS = new Set(["win"]);
+    const PING_PONG_4S_KEYS = new Set(["catchStar", "missStar"]);
     const ONCE_TWO_FRAME_KEYS = new Set([
-      "missStar",
       "underPart",
       "inPart",
       "overPart",
     ]);
     const ZONE_EMOTION_KEYS = new Set(["underPart", "inPart", "overPart"]);
-    
+
     const gameControllerKey =
       cfg.minigame?.controllerKey || cfg.starGame?.controllerKey;
     const canRunGameController = Boolean(cfg.hasStarGame || cfg.minigame?.id);
@@ -1419,10 +1419,12 @@
       if (!Array.isArray(rawFrames) || !rawFrames.length) return;
 
       const isLoop = LOOP_EMOTION_KEYS.has(emotionKey) || type === "win";
+      const isPingPong4s = PING_PONG_4S_KEYS.has(emotionKey);
       const isLoss = emotionKey === "loss" || type === "loss";
       const isTwoStepStop = ONCE_TWO_FRAME_KEYS.has(emotionKey);
 
-      const frames = isTwoStepStop ? rawFrames.slice(0, 2) : rawFrames;
+      const frames =
+        isTwoStepStop || isPingPong4s ? rawFrames.slice(0, 2) : rawFrames;
 
       if (isPlayingEmotion && !isLoop && !isLoss && type === "zone") return;
 
@@ -1437,10 +1439,10 @@
         return;
       }
 
-      // Thắng & hứng sao: lặp lại liên tục
+      // Thắng: lặp lại liên tục
       if (isLoop) {
         if (frames.length <= 1) return;
-        const intervalMs = emotionKey === "catchStar" ? 450 : 380;
+        const intervalMs = 380;
         let idx = 0;
         emotionTimer = setInterval(() => {
           if (!isGameMode) return;
@@ -1450,12 +1452,28 @@
         return;
       }
 
-      // Hụt sao & underPart / inPart / overPart: ảnh 1 -> ảnh 2 rồi ngưng
+      // Hứng sao & hụt sao: lặp 1 -> 2 -> 1 -> 2 trong 4s rồi về đứng bình thường
+      if (isPingPong4s) {
+        const totalMs = Math.max(1000, durationMs || 4000);
+        const stepMs = emotionKey === "catchStar" ? 450 : 500;
+        if (frames.length >= 2) {
+          let idx = 0;
+          emotionTimer = setInterval(() => {
+            if (!isGameMode) return;
+            idx = idx === 0 ? 1 : 0;
+            applyImageWhenReady(frames[idx], () => isGameMode);
+          }, stepMs);
+        }
+        emotionTimeout = setTimeout(() => {
+          stopEmotion();
+          if (isGameMode) setPose("standing");
+        }, totalMs);
+        return;
+      }
+
+      // underPart / inPart / overPart: ảnh 1 -> ảnh 2 rồi ngưng
       if (isTwoStepStop) {
-        const stepMs =
-          emotionKey === "missStar"
-            ? 570
-            : Math.max(220, Math.min(600, Math.round(durationMs / 2)));
+        const stepMs = Math.max(220, Math.min(600, Math.round(durationMs / 2)));
 
         if (frames.length >= 2) {
           emotionTimeout = setTimeout(() => {
