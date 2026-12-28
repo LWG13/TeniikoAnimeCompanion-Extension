@@ -3,7 +3,7 @@
 Copyright (c) 2026 LWG13. All rights reserved.
 
 ## 1. Scope of Protection
-This license applies to all visual assets, WebP sprites, animation frames, icons, sound effects, character designs, lore, personality, and the original character name **Tiniko** created by `LWG13`.
+This license applies to all visual assets, PNG sprites, animation frames, icons, sound effects, character designs, lore, personality, and the original character name **Tiniko** created by `LWG13`.
 
 ## 2. Original Assets & Character IP (Tiniko)
 Unless explicitly stated otherwise, original artwork, sprites, and character designs of **Tiniko** are licensed under the **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**.
