@@ -6,40 +6,46 @@
   const REGISTRY = Object.freeze({
     liliana: () => ({
       config: global.LILIANA_CONFIG,
-      dialogues: global.LILIANA_DIALOGUES,
-      sounds: global.LILIANA_SOUND,
+      dialogues: global.LILIANA_DIALOGUES || {},
+      sounds: global.LILIANA_SOUND || {},
     }),
     tiniko: () => ({
       config: global.TINIKO_CONFIG,
-      dialogues: global.TINIKO_DIALOGUES,
-      sounds: global.TINIKO_SOUND,
+      dialogues: global.TINIKO_DIALOGUES || {},
+      sounds: global.TINIKO_SOUND || {},
     }),
-    
   });
 
   let currentEngine = null;
   let currentId = null;
 
   function mountCharacter(charId) {
-    const targetId = REGISTRY[charId] ? charId : DEFAULT_CHAR_ID;
-    if (currentEngine && currentId === targetId) return;
+  const targetId = REGISTRY[charId] ? charId : DEFAULT_CHAR_ID;
+  if (currentEngine && currentId === targetId) return;
 
-    const entry = REGISTRY[targetId]();
-    if (!entry?.config || typeof global.createPetEngine !== "function") return;
+  const entry = REGISTRY[targetId]();
+  if (!entry?.config || typeof global.createPetEngine !== "function") return;
 
+  const options = {
+    dialogues: entry.dialogues,
+    sounds: entry.sounds,
+  };
+
+  let nextEngine = null;
+  if (currentEngine && typeof currentEngine.replaceCharacter === "function") {
+    nextEngine = currentEngine.replaceCharacter(entry.config, options);
+  } else {
     if (currentEngine) {
-      currentEngine.destroy(false);
-      const prevEl = document.getElementById(currentEngine.config.domId);
-      if (prevEl) prevEl.remove();
-      currentEngine = null;
+      currentEngine.destroy(true);
     }
-
-    currentId = targetId;
-    currentEngine = global.createPetEngine(entry.config, {
-      dialogues: entry.dialogues || {},
-      sounds: entry.sounds || {}
-    });
+    nextEngine = global.createPetEngine(entry.config, options);
   }
+
+  if (nextEngine) {
+    currentEngine = nextEngine;
+    currentId = targetId;
+  }
+}
 
   function hasStorage() {
     return typeof chrome !== "undefined" && Boolean(chrome.storage?.local);
@@ -68,5 +74,16 @@
     });
   } else {
     mountCharacter(DEFAULT_CHAR_ID);
+  }
+
+  if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (msg?.type !== "PET_SWITCH_CHARACTER") return;
+      const nextId = msg.characterId || msg.character;
+      if (!nextId || !REGISTRY[nextId]) return;
+
+      mountCharacter(nextId);
+      sendResponse?.({ ok: true, activeId: currentId });
+    });
   }
 })(typeof window !== "undefined" ? window : globalThis);
