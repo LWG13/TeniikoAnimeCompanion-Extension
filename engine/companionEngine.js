@@ -1841,7 +1841,8 @@
       const prevDomId = petRoot.id;
       const nextDomId = nextRawConfig?.domId || nextRawConfig?.id || cfg.domId;
       const sameDom = Boolean(nextDomId && prevDomId === nextDomId);
-
+      
+      global.PET_MINIGAME_HOST?.close?.();
       // Khác domId thì xóa hẳn DOM cũ để không rò node/RAM; cùng domId thì giữ lại
       this.destroy(!sameDom);
 
