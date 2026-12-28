@@ -109,9 +109,6 @@ const els = {
   minigame: document.getElementById("minigame-btn"),
 };
 
-/**
- * @param {object} payload
- */
 async function sendToActiveTab(payload) {
   if (!chrome?.tabs?.query) return;
 
@@ -140,7 +137,7 @@ function renderSwitcher() {
     btn.className = `char-btn${id === activeCharacter ? " is-active" : ""}`;
     btn.textContent = profile.name || id;
     btn.addEventListener("click", () => {
-      void setActiveCharacter(id, true);
+      void setActiveCharacter(id);
     });
     els.switcher.appendChild(btn);
   });
@@ -212,7 +209,7 @@ function renderUI() {
   }
 }
 
-async function setActiveCharacter(charId, reloadTab = false) {
+async function setActiveCharacter(charId) {
   if (!CHARACTER_PROFILES[charId]) return;
 
   activeCharacter = charId;
@@ -222,15 +219,10 @@ async function setActiveCharacter(charId, reloadTab = false) {
     await chrome.storage.local.set({ activeCharacter });
   }
 
-  if (!reloadTab || !chrome?.tabs?.query) return;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id) {
-    try {
-      await chrome.tabs.reload(tab.id);
-    } catch {
-      // Bỏ qua nếu tab không reload được
-    }
-  }
+  await sendToActiveTab({
+    type: "PET_SWITCH_CHARACTER",
+    characterId: activeCharacter,
+  });
 }
 
 els.togglePet?.addEventListener("click", () => {
