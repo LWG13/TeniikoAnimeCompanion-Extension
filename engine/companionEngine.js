@@ -195,6 +195,12 @@
         `;
         (document.body || document.documentElement).appendChild(root);
       }
+      const imgPet = root.querySelector("#pet-image");
+      if (imgPet && fallbackSrc) {
+       imgPet.src = fallbackSrc;
+       imgPet.alt = cfg.name;
+       
+      }
 
       root.style.opacity = "1";
       root.style.transition = "none";
@@ -1830,6 +1836,31 @@
       executeAction,
       adjustMood,
       showBubble,
+      replaceCharacter(nextRawConfig, nextOptions = {}) {
+      const prevRect = petRoot.getBoundingClientRect();
+      const prevDomId = petRoot.id;
+      const nextDomId = nextRawConfig?.domId || nextRawConfig?.id || cfg.domId;
+      const sameDom = Boolean(nextDomId && prevDomId === nextDomId);
+
+      // Khác domId thì xóa hẳn DOM cũ để không rò node/RAM; cùng domId thì giữ lại
+      this.destroy(!sameDom);
+
+      const nextEngine = createPetEngine(nextRawConfig, {
+        dialogues: nextOptions.dialogues ?? dialogues,
+        sounds: nextOptions.sounds ?? audioPack,
+      });
+
+      const targetId = nextEngine?.config?.domId || nextDomId;
+      const nextRoot = targetId ? document.getElementById(targetId) : null;
+      if (nextRoot && prevRect && Number.isFinite(prevRect.left)) {
+        const maxLeft = Math.max(0, window.innerWidth - (nextRoot.offsetWidth || 100));
+        nextRoot.style.right = "auto";
+        nextRoot.style.transform = "none";
+        nextRoot.style.left = `${Math.min(Math.max(0, prevRect.left), maxLeft)}px`;
+      }
+
+        return nextEngine;
+      },
       destroy(removeDom = true) {
         stopEmotion();
         isGameMode = false;
@@ -1859,6 +1890,9 @@
         global.removeEventListener("pointercancel", onPointerUp);
         if (typeof chrome !== "undefined" && chrome.runtime?.onMessage?.removeListener) {
           chrome.runtime.onMessage.removeListener(handleMessage);
+        }
+        if (canRunGameController && gameControllerKey && global[gameControllerKey]) {
+  delete global[gameControllerKey];
         }
         if (removeDom) {
           if (bubbleSpeech?.isConnected) bubbleSpeech.remove();
