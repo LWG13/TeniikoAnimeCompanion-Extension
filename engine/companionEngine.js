@@ -160,6 +160,10 @@
     const cfg = normalizeCharacterConfig(rawConfig);
     const dialogues = options.dialogues || {};
     const audioPack = options.sounds || {};
+    const overrideLeft =
+      typeof options.overrideLeft === "number" && Number.isFinite(options.overrideLeft)
+        ? options.overrideLeft
+        : null;
 
     const quotesByPart = dialogues.byPart || {};
     const quotesPoke = dialogues.poke || [
@@ -197,9 +201,8 @@
       }
       const imgPet = root.querySelector("#pet-image");
       if (imgPet && fallbackSrc) {
-       imgPet.src = fallbackSrc;
-       imgPet.alt = cfg.name;
-       
+        imgPet.src = fallbackSrc;
+        imgPet.alt = cfg.name;
       }
 
       root.style.opacity = "1";
@@ -294,6 +297,8 @@
 
     const cache = new Map();
     const pendingLoads = new Map();
+    let corePreloaded = false;
+    let gamePreloaded = false;
 
     function isReady(url) {
       return Boolean(url && cache.has(url));
@@ -323,6 +328,28 @@
     function preloadImages(urls) {
       const list = Array.isArray(urls) ? urls.flat(Infinity).filter(Boolean) : [];
       return Promise.all(list.map(loadImage));
+    }
+
+    function preloadCoreAssets() {
+      if (corePreloaded || !petState.isVisible) return;
+      corePreloaded = true;
+      preloadImages([
+        cfg.petImages.standing,
+        cfg.petImages.sitting,
+        cfg.petImages.left,
+        cfg.petImages.right,
+        cfg.petImages.dragging,
+        cfg.petImages.falling,
+        cfg.sittingFrames,
+        cfg.sitDownFrames,
+        cfg.handWaveFrames,
+      ]);
+    }
+
+    function preloadGameAssets() {
+      if (gamePreloaded) return;
+      gamePreloaded = true;
+      preloadImages([Object.values(cfg.gameEmotion || {})]);
     }
 
     function applyImageWhenReady(url, shouldApply = () => true) {
@@ -463,6 +490,7 @@
     let sleepSession = 0;
     let tailBrushSession = 0;
     let sequenceTimeout = null;
+    let isDestroyed = false;
 
     function clearSequence() {
       clearTimeout(sequenceTimeout);
@@ -1339,14 +1367,13 @@
       isPlayingEmotion = false;
     }
 
-
-    
     function hasGameModeSupport() {
       return Boolean(cfg.hasStarGame || cfg.minigame?.id);
     }
 
     function enterGameMode() {
       if (!hasGameModeSupport() || isGameMode || !petState.isVisible) return;
+      preloadGameAssets();
       const rect = petRoot.getBoundingClientRect();
       savedGameRect = {
         left: rect.left,
@@ -1371,7 +1398,6 @@
       syncBubbleLayerForGame(true);
       hitboxes.style.pointerEvents = "none";
     }
-
 
     function exitGameMode() {
       if (!isGameMode) return;
@@ -1401,7 +1427,7 @@
       savedGameRect = null;
       resetIdle();
     }
-    
+
     const LOOP_EMOTION_KEYS = new Set(["win"]);
     const PING_PONG_4S_KEYS = new Set(["catchStar", "missStar"]);
     const ONCE_TWO_FRAME_KEYS = new Set([
@@ -1440,12 +1466,8 @@
       applyImageWhenReady(frames[0], () => isGameMode);
       onStart?.();
 
-      // Thua: chỉ 1 ảnh đầu, giữ nguyên không lặp
-      if (isLoss) {
-        return;
-      }
+      if (isLoss) return;
 
-      // Thắng: lặp lại liên tục
       if (isLoop) {
         if (frames.length <= 1) return;
         const intervalMs = 380;
@@ -1458,7 +1480,6 @@
         return;
       }
 
-      // Hứng sao & hụt sao: lặp 1 -> 2 -> 1 -> 2 trong 4s rồi về đứng bình thường
       if (isPingPong4s) {
         const totalMs = Math.max(1000, durationMs || 4000);
         const stepMs = emotionKey === "catchStar" ? 450 : 500;
@@ -1477,7 +1498,6 @@
         return;
       }
 
-      // underPart / inPart / overPart: ảnh 1 -> ảnh 2 rồi ngưng
       if (isTwoStepStop) {
         const stepMs = Math.max(220, Math.min(600, Math.round(durationMs / 2)));
 
@@ -1499,7 +1519,6 @@
         return;
       }
 
-      // Fallback nếu có key lạ
       if (frames.length > 1 && durationMs > 0) {
         let idx = 0;
         emotionTimer = setInterval(() => {
@@ -1581,7 +1600,6 @@
       };
     }
 
-
     petVisual.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       if (isGameMode || !petState.isVisible || isPointerDown) return;
@@ -1655,7 +1673,7 @@
     });
 
     function saveState() {
-      if (isGameMode || typeof chrome === "undefined" || !chrome.storage?.local) return;
+      if (isGameMode || isDestroyed || typeof chrome === "undefined" || !chrome.storage?.local) return;
       const rect = petRoot.getBoundingClientRect();
       chrome.storage.local.set({
         [cfg.storageKey]: {
@@ -1667,9 +1685,26 @@
       });
     }
 
+    function applyLeftClamp(leftVal) {
+      const rect = petRoot.getBoundingClientRect();
+      const maxLeft = Math.max(0, window.innerWidth - (rect.width || 100));
+      const clamped = Math.min(Math.max(0, leftVal), maxLeft);
+      petRoot.style.right = "auto";
+      petRoot.style.transform = "none";
+      petRoot.style.left = `${clamped}px`;
+      return clamped;
+    }
+
     function applySavedState(onDone) {
       if (typeof chrome === "undefined" || !chrome.storage?.local) {
+        if (isDestroyed) return;
+        petState.isVisible = true;
+        petRoot.style.display = "";
         petRoot.style.opacity = "1";
+        if (overrideLeft !== null) {
+          applyLeftClamp(overrideLeft);
+        }
+        preloadCoreAssets();
         setPose("standing");
         startStanding();
         snapToGround();
@@ -1677,10 +1712,20 @@
         onDone?.(false);
         return;
       }
+
       chrome.storage.local.get([cfg.storageKey], (res) => {
+        if (isDestroyed) return;
         const saved = res?.[cfg.storageKey];
+
         if (!saved) {
+          petState.isVisible = true;
+          petRoot.style.display = "";
           petRoot.style.opacity = "1";
+          if (overrideLeft !== null) {
+            applyLeftClamp(overrideLeft);
+            saveState();
+          }
+          preloadCoreAssets();
           setPose("standing");
           startStanding();
           snapToGround();
@@ -1688,14 +1733,15 @@
           onDone?.(false);
           return;
         }
+
         if (typeof saved.moodScore === "number") petState.moodScore = saved.moodScore;
-        if (typeof saved.left === "number") {
-          const rect = petRoot.getBoundingClientRect();
-          const maxLeft = Math.max(0, window.innerWidth - (rect.width || 100));
-          petRoot.style.right = "auto";
-          petRoot.style.transform = "none";
-          petRoot.style.left = `${Math.min(Math.max(0, saved.left), maxLeft)}px`;
+
+        if (overrideLeft !== null) {
+          applyLeftClamp(overrideLeft);
+        } else if (typeof saved.left === "number") {
+          applyLeftClamp(saved.left);
         }
+
         if (saved.isVisible === false) {
           petState.isVisible = false;
           petRoot.style.display = "none";
@@ -1704,15 +1750,21 @@
           onDone?.(true);
           return;
         }
+
         petRoot.style.display = "";
         petRoot.style.opacity = "1";
         petState.isVisible = true;
+        preloadCoreAssets();
+
         if (saved.isSitting) {
           petState.pose = "sitting";
           startSitting();
         } else {
           setPose("standing");
           startStanding();
+        }
+        if (overrideLeft !== null) {
+          saveState();
         }
         snapToGround();
         requestAnimationFrame(snapToGround);
@@ -1731,6 +1783,7 @@
           petRoot.style.display = "";
           petRoot.style.opacity = "1";
         }
+        preloadCoreAssets();
       };
 
       switch (msg.type) {
@@ -1743,6 +1796,7 @@
           } else {
             petRoot.style.display = "";
             petRoot.style.opacity = "1";
+            preloadCoreAssets();
             setPose("standing");
             startStanding();
             snapToGround();
@@ -1788,6 +1842,7 @@
           break;
         case "PET_OPEN_STAR_GAME":
           if (!cfg.hasStarGame || cfg.minigame?.id !== "bucketStar") return;
+          preloadGameAssets();
           global.PET_MINIGAME_HOST?.open(cfg, {
             assetUrlLocal,
             preloadImages,
@@ -1797,6 +1852,7 @@
           });
           break;
         case "PET_OPEN_MINIGAME":
+          preloadGameAssets();
           global.PET_MINIGAME_HOST?.open(cfg, {
             assetUrlLocal,
             preloadImages,
@@ -1812,18 +1868,9 @@
       chrome.runtime.onMessage.addListener(handleMessage);
     }
 
-    preloadImages([
-      cfg.petImages.standing,
-      cfg.petImages.sitting,
-      cfg.petImages.left,
-      cfg.petImages.right,
-      cfg.petImages.dragging,
-      cfg.petImages.falling,
-      cfg.sittingFrames,
-      cfg.sitDownFrames,
-      cfg.handWaveFrames,
-      Object.values(cfg.gameEmotion || {}),
-    ]);
+    if (overrideLeft !== null) {
+      applyLeftClamp(overrideLeft);
+    }
 
     applySavedState((restored) => {
       if (!restored) resetIdle();
@@ -1837,32 +1884,35 @@
       adjustMood,
       showBubble,
       replaceCharacter(nextRawConfig, nextOptions = {}) {
-      const prevRect = petRoot.getBoundingClientRect();
-      const prevDomId = petRoot.id;
-      const nextDomId = nextRawConfig?.domId || nextRawConfig?.id || cfg.domId;
-      const sameDom = Boolean(nextDomId && prevDomId === nextDomId);
-      
-      global.PET_MINIGAME_HOST?.close?.();
-      // Khác domId thì xóa hẳn DOM cũ để không rò node/RAM; cùng domId thì giữ lại
-      this.destroy(!sameDom);
+        const prevRect = petRoot.getBoundingClientRect();
+        const prevDomId = petRoot.id;
+        const nextDomId = nextRawConfig?.domId || nextRawConfig?.id || cfg.domId;
+        const sameDom = Boolean(nextDomId && prevDomId === nextDomId);
+        const handoffLeft =
+          prevRect && Number.isFinite(prevRect.left) ? prevRect.left : null;
 
-      const nextEngine = createPetEngine(nextRawConfig, {
-        dialogues: nextOptions.dialogues ?? dialogues,
-        sounds: nextOptions.sounds ?? audioPack,
-      });
+        global.PET_MINIGAME_HOST?.close?.();
+        this.destroy(!sameDom);
 
-      const targetId = nextEngine?.config?.domId || nextDomId;
-      const nextRoot = targetId ? document.getElementById(targetId) : null;
-      if (nextRoot && prevRect && Number.isFinite(prevRect.left)) {
-        const maxLeft = Math.max(0, window.innerWidth - (nextRoot.offsetWidth || 100));
-        nextRoot.style.right = "auto";
-        nextRoot.style.transform = "none";
-        nextRoot.style.left = `${Math.min(Math.max(0, prevRect.left), maxLeft)}px`;
-      }
+        const nextEngine = createPetEngine(nextRawConfig, {
+          dialogues: nextOptions.dialogues ?? dialogues,
+          sounds: nextOptions.sounds ?? audioPack,
+          overrideLeft: handoffLeft,
+        });
+
+        const targetId = nextEngine?.config?.domId || nextDomId;
+        const nextRoot = targetId ? document.getElementById(targetId) : null;
+        if (nextRoot && handoffLeft !== null) {
+          const maxLeft = Math.max(0, window.innerWidth - (nextRoot.offsetWidth || 100));
+          nextRoot.style.right = "auto";
+          nextRoot.style.transform = "none";
+          nextRoot.style.left = `${Math.min(Math.max(0, handoffLeft), maxLeft)}px`;
+        }
 
         return nextEngine;
       },
       destroy(removeDom = true) {
+        isDestroyed = true;
         stopEmotion();
         isGameMode = false;
         isGameFinished = false;
@@ -1893,7 +1943,7 @@
           chrome.runtime.onMessage.removeListener(handleMessage);
         }
         if (canRunGameController && gameControllerKey && global[gameControllerKey]) {
-  delete global[gameControllerKey];
+          delete global[gameControllerKey];
         }
         if (removeDom) {
           if (bubbleSpeech?.isConnected) bubbleSpeech.remove();
