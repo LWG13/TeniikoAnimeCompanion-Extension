@@ -3,7 +3,7 @@
 
   const JSDELIVR_GH_BASE = global.JSDELIVR_GH_BASE || "https://cdn.jsdelivr.net/gh";
   const PET_REPO = global.PET_REPO || "LWG13/TeniikoAnimeCompanion-Extension";
-  const LILIANA_REF = global.LILIANA_REF || global.PET_REF || "v1";
+  const LILIANA_REF = global.LILIANA_REF || global.PET_REF || "v1.0.4";
 
   const LILIANA_ROOT = "asset";
 
